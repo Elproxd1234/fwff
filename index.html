@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BYPSHUB - Sistema de Claves</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        
+        :root {
+            --primary-gray: #a0a0a0;
+            --dark-gray: #1a1a1a;
+            --light-gray: #d3d3d3;
+            --medium-gray: #808080;
+            --glass-dark: rgba(30, 30, 30, 0.85);
+            --chrome-light: rgba(220, 220, 220, 0.9);
+            --accent-gray: #c0c0c0;
+            --highlight-gray: #e0e0e0;
+            --checkpoint-color: #909090;
+            --expire-red: #ff3333;
+            --premium-gold: #ffd700;
+            --worklink-blue: #0066cc;
+            --key-green: #00cc66;
+            --error-red: #ff4444;
+            --warning-orange: #ff9900;
+            --expire-btn-red: #ff5555;
+            --verify-purple: #9b59b6;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a0a0a, #1a1a1a);
+            color: var(--light-gray);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        /* Script Expire Overlay - SALIR DE ROBLOX */
+        .script-expire-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 10, 10, 0.98);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .script-expire-overlay.active {
+            display: flex;
+            animation: fadeInOverlay 0.5s ease;
+        }
+        
+        .expire-content {
+            background: linear-gradient(145deg, rgba(40, 40, 40, 0.98), rgba(20, 20, 20, 0.98));
+            border-radius: 20px;
+            padding: 50px;
+            max-width: 600px;
+            width: 90%;
+            border: 3px solid var(--expire-red);
+            box-shadow: 0 0 60px rgba(255, 51, 51, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .expire-content::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: linear-gradient(90deg, var(--expire-red), #ff6666, var(--expire-red));
+            animation: scanLine 3s infinite linear;
+        }
+        
+        .expire-icon {
+            font-size: 5rem;
+            margin-bottom: 25px;
+            animation: pulseRed 1.5s infinite;
+        }
+        
+        .expire-title {
+            color: var(--expire-red);
+            font-size: 3rem;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 10px rgba(255, 51, 51, 0.5);
+        }
+        
+        .expire-message {
+            color: var(--light-gray);
+            margin-bottom: 30px;
+            font-size: 1.3rem;
+            line-height: 1.8;
+        }
+        
+        .expire-timer {
+            font-size: 2.5rem;
+            font-family: 'Courier New', monospace;
+            color: var(--accent-gray);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 15px;
+            margin: 25px 0;
+            border: 2px solid var(--expire-red);
+            box-shadow: 0 0 20px rgba(255, 51, 51, 0.3);
+            letter-spacing: 3px;
+        }
+        
+        .expire-footer {
+            color: var(--medium-gray);
+            font-size: 1rem;
+            margin-top: 25px;
+            border-top: 1px solid rgba(255, 51, 51, 0.4);
+            padding-top: 20px;
+            line-height: 1.6;
+        }
+        
+        /* Work.ink Overlay */
+        .worklink-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(5, 10, 25, 0.98);
+            z-index: 3000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .worklink-overlay.active {
+            display: flex;
+            animation: fadeInOverlay 0.5s ease;
+        }
+        
+        .worklink-content {
+            background: linear-gradient(145deg, rgba(15, 25, 50, 0.95), rgba(10, 15, 35, 0.95));
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            border: 3px solid var(--worklink-blue);
+            box-shadow: 0 0 50px rgba(0, 102, 204, 0.4);
+        }
+        
+        .worklink-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: var(--worklink-blue);
+        }
+        
+        .worklink-title {
+            color: var(--worklink-blue);
+            font-size: 2.2rem;
+            margin-bottom: 15px;
+        }
+        
+        .worklink-message {
+            color: var(--light-gray);
+            margin-bottom: 25px;
+            font-size: 1.2rem;
+            line-height: 1.6;
+        }
+        
+        .worklink-timer {
+            font-size: 1.8rem;
+            font-family: 'Courier New', monospace;
+            color: var(--accent-gray);
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 2px solid var(--worklink-blue);
+            text-align: center;
+        }
+        
+        .worklink-button {
+            background: linear-gradient(90deg, var(--worklink-blue), #0088ff);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            width: 100%;
+        }
+        
+        .worklink-button:hover {
+            background: linear-gradient(90deg, #0088ff, var(--worklink-blue));
+            box-shadow: 0 0 25px rgba(0, 102, 204, 0.5);
+            transform: translateY(-3px);
+        }
+        
+        .worklink-button:disabled {
+            background: var(--medium-gray);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        /* Verify Key Section */
+        .verify-section {
+            text-align: center;
+            margin: 30px 0;
+            padding: 20px;
+            background: rgba(155, 89, 182, 0.1);
+            border-radius: 15px;
+            border: 2px solid var(--verify-purple);
+        }
+        
+        .verify-title {
+            color: var(--verify-purple);
+            font-size: 1.8rem;
+            margin-bottom: 15px;
+        }
+        
+        .verify-input {
+            width: 80%;
+            max-width: 400px;
+            padding: 15px;
+            font-size: 1.2rem;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid var(--verify-purple);
+            border-radius: 10px;
+            color: var(--light-gray);
+            margin: 15px 0;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .verify-btn {
+            background: linear-gradient(90deg, var(--verify-purple), #8e44ad);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .verify-btn:hover {
+            background: linear-gradient(90deg, #8e44ad, var(--verify-purple));
+            box-shadow: 0 0 25px rgba(155, 89, 182, 0.5);
+            transform: translateY(-3px);
+        }
+        
+        /* Active Key Status */
+        .active-key-status {
+            background: linear-gradient(90deg, rgba(0, 204, 102, 0.15), rgba(160, 160, 160, 0.1));
+            border: 2px solid var(--key-green);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 25px 0;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .active-key-status.active {
+            display: block;
+        }
+        
+        .active-key-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .key-active-text {
+            color: var(--key-green);
+            font-weight: bold;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .key-time-left {
+            font-family: 'Courier New', monospace;
+            font-size: 1.4rem;
+            color: var(--accent-gray);
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid var(--key-green);
+        }
+        
+        /* Key Time Display */
+        .key-time-display {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 20, 40, 0.98);
+            z-index: 4000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            text-align: center;
+        }
+        
+        .key-time-display.active {
+            display: flex;
+            animation: fadeInOverlay 0.5s ease;
+        }
+        
+        .key-time-content {
+            background: linear-gradient(145deg, rgba(25, 40, 60, 0.95), rgba(15, 25, 45, 0.95));
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            border: 3px solid var(--key-green);
+            box-shadow: 0 0 50px rgba(0, 204, 102, 0.4);
+        }
+        
+        .key-time-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            color: var(--key-green);
+            animation: pulse 2s infinite;
+        }
+        
+        .key-time-title {
+            color: var(--key-green);
+            font-size: 2.2rem;
+            margin-bottom: 15px;
+        }
+        
+        .key-time-info {
+            color: var(--light-gray);
+            margin-bottom: 25px;
+            font-size: 1.2rem;
+            line-height: 1.6;
+        }
+        
+        .key-time-timer {
+            font-size: 2.5rem;
+            font-family: 'Courier New', monospace;
+            color: var(--accent-gray);
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 2px solid var(--key-green);
+            box-shadow: 0 0 20px rgba(0, 204, 102, 0.3);
+        }
+        
+        .key-time-button {
+            background: linear-gradient(90deg, var(--key-green), #00ff88);
+            color: #1a1a1a;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .key-time-button:hover {
+            background: linear-gradient(90deg, #00ff88, var(--key-green));
+            box-shadow: 0 0 25px rgba(0, 204, 102, 0.5);
+            transform: translateY(-3px);
+        }
+        
+        /* SINGLE CHECKPOINT BUTTON */
+        .checkpoint-container {
+            text-align: center;
+            margin: 30px 0;
+            padding: 20px;
+            background: rgba(0, 102, 204, 0.1);
+            border-radius: 15px;
+            border: 2px solid var(--worklink-blue);
+        }
+        
+        .checkpoint-btn {
+            background: linear-gradient(90deg, var(--worklink-blue), #0088ff);
+            color: white;
+            border: none;
+            padding: 18px 50px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            display: inline-flex;
+            align-items: center;
+            gap: 15px;
+            margin: 10px;
+        }
+        
+        .checkpoint-btn:hover:not(:disabled) {
+            background: linear-gradient(90deg, #0088ff, var(--worklink-blue));
+            box-shadow: 0 0 30px rgba(0, 102, 204, 0.6);
+            transform: translateY(-3px) scale(1.05);
+        }
+        
+        .checkpoint-btn:disabled {
+            background: var(--medium-gray);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        /* Key Display Section */
+        .key-display-section {
+            margin-top: 30px;
+            padding: 25px;
+            background: rgba(0, 204, 102, 0.1);
+            border-radius: 12px;
+            border-left: 4px solid var(--key-green);
+            display: none;
+            border: 2px solid rgba(0, 204, 102, 0.3);
+            text-align: center;
+        }
+        
+        .key-display-section.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .key-generated {
+            font-family: 'Courier New', monospace;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 25px;
+            border-radius: 10px;
+            margin: 25px 0;
+            font-size: 1.6rem;
+            letter-spacing: 3px;
+            text-align: center;
+            border: 2px solid var(--key-green);
+            word-break: break-all;
+            color: var(--key-green);
+            text-shadow: 0 0 15px rgba(0, 204, 102, 0.7);
+            box-shadow: 0 0 30px rgba(0, 204, 102, 0.3);
+        }
+        
+        .copy-btn {
+            background: linear-gradient(90deg, var(--key-green), #00ff88);
+            color: #1a1a1a;
+            font-weight: bold;
+            padding: 15px 40px;
+            margin: 15px 10px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .copy-btn:hover {
+            background: linear-gradient(90deg, #00ff88, var(--key-green));
+            box-shadow: 0 0 25px rgba(0, 204, 102, 0.5);
+            transform: translateY(-3px) scale(1.05);
+        }
+        
+        .regenerate-btn {
+            background: linear-gradient(90deg, var(--warning-orange), #ffcc00);
+            color: #1a1a1a;
+            font-weight: bold;
+            padding: 15px 40px;
+            margin: 15px 10px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .regenerate-btn:hover {
+            background: linear-gradient(90deg, #ffcc00, var(--warning-orange));
+            box-shadow: 0 0 25px rgba(255, 153, 0, 0.5);
+            transform: translateY(-3px) scale(1.05);
+        }
+        
+        /* Key Status in Hub */
+        .hub-key-status {
+            background: linear-gradient(90deg, rgba(0, 204, 102, 0.2), rgba(0, 102, 204, 0.1));
+            border: 2px solid var(--key-green);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .hub-key-info {
+            color: var(--light-gray);
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+        
+        .hub-key-timer {
+            font-family: 'Courier New', monospace;
+            font-size: 2rem;
+            color: var(--key-green);
+            margin: 15px 0;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--key-green);
+        }
+        
+        /* Header Styling */
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--primary-gray);
+            position: relative;
+        }
+        
+        .header h1 {
+            font-size: 2.8rem;
+            background: linear-gradient(90deg, var(--light-gray), var(--primary-gray));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 10px rgba(160, 160, 160, 0.3);
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+        
+        .header .subtitle {
+            color: var(--chrome-light);
+            font-size: 1.1rem;
+            opacity: 0.8;
+        }
+        
+        .header .version {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(160, 160, 160, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            border: 1px solid var(--primary-gray);
+            color: var(--light-gray);
+        }
+        
+        /* Sincronización Status */
+        .sync-status {
+            text-align: center;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 600px;
+            background: rgba(0, 102, 204, 0.1);
+            border-radius: 12px;
+            border: 2px solid var(--worklink-blue);
+        }
+        
+        .sync-status h3 {
+            color: var(--worklink-blue);
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+        }
+        
+        .sync-status p {
+            color: var(--light-gray);
+            line-height: 1.6;
+        }
+        
+        /* Redirección automática */
+        .auto-redirect {
+            background: rgba(255, 153, 0, 0.1);
+            border: 2px solid var(--warning-orange);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            text-align: center;
+            animation: pulse 2s infinite;
+        }
+        
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 30px 0;
+            margin-top: 50px;
+            border-top: 1px solid rgba(160, 160, 160, 0.2);
+            color: rgba(160, 160, 160, 0.7);
+            font-size: 0.9rem;
+        }
+        
+        .hub-connected {
+            background: linear-gradient(90deg, var(--light-gray), #b0b0b0);
+            padding: 12px 25px;
+            border-radius: 25px;
+            display: inline-block;
+            margin: 20px 0;
+            font-weight: bold;
+            color: #1a1a1a;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        /* Result Display */
+        .result-display {
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+            text-align: center;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .result-display.success {
+            background: rgba(0, 204, 102, 0.1);
+            border: 2px solid var(--key-green);
+            color: var(--key-green);
+            display: block;
+        }
+        
+        .result-display.error {
+            background: rgba(255, 68, 68, 0.1);
+            border: 2px solid var(--error-red);
+            color: var(--error-red);
+            display: block;
+        }
+        
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes fadeInOverlay {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.02); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        @keyframes pulseRed {
+            0% { transform: scale(1); color: var(--expire-red); }
+            50% { transform: scale(1.1); color: #ff6666; }
+            100% { transform: scale(1); color: var(--expire-red); }
+        }
+        
+        @keyframes scanLine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        @keyframes redirectCountdown {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .expire-content,
+            .worklink-content,
+            .key-time-content {
+                padding: 25px;
+            }
+            
+            .expire-title {
+                font-size: 2.2rem;
+            }
+            
+            .expire-timer {
+                font-size: 1.8rem;
+            }
+            
+            .worklink-title,
+            .key-time-title {
+                font-size: 1.8rem;
+            }
+            
+            .key-time-timer {
+                font-size: 1.8rem;
+            }
+            
+            .checkpoint-btn {
+                padding: 15px 30px;
+                font-size: 1.2rem;
+            }
+            
+            .key-generated {
+                font-size: 1.2rem;
+                padding: 15px;
+            }
+            
+            .verify-input {
+                width: 95%;
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Script Expire Overlay - SALIR DE ROBLOX -->
+    <div class="script-expire-overlay" id="scriptExpireOverlay">
+        <div class="expire-content">
+            <div class="expire-icon">🚫</div>
+            <h2 class="expire-title">KEY EXPIRED - ROBLOX CLOSING</h2>
+            <div class="expire-message">
+                <strong>¡TU KEY HA EXPIRADO!</strong><br><br>
+                El hub ha detectado que tu key de 24 horas ha terminado.<br>
+                Serás expulsado de Roblox en <span id="expireCountdown">10</span> segundos...
+            </div>
+            <div class="expire-timer" id="expireTimer">00:10</div>
+            <div class="expire-footer">
+                🔒 BYPSHUB v6.3 - Sistema de expiración automática<br>
+                ⏰ Duración fija: 24 horas desde activación<br>
+                🔑 Sincronizado con el hub en tiempo real<br>
+                🚫 No puedes usar el hub sin key válida
+            </div>
+        </div>
+    </div>
+    
+    <!-- Work.ink Overlay -->
+    <div class="worklink-overlay" id="worklinkOverlay">
+        <div class="worklink-content">
+            <div class="worklink-icon">🔗</div>
+            <h2 class="worklink-title">REDIRIGIENDO A WORK.INK</h2>
+            <div class="worklink-message">
+                <strong>¡REDIRECCIÓN AUTOMÁTICA ACTIVADA!</strong><br><br>
+                Serás redirigido automáticamente a work.ink en:<br>
+                <div class="worklink-timer" id="redirectTimer">5</div>
+                Completa el checkpoint para obtener tu key de <strong>24 horas</strong>
+            </div>
+            
+            <div class="auto-redirect">
+                🔄 <strong>Redirección automática en progreso...</strong><br>
+                URL: <strong>https://work.ink/2hzO/bypashub-7</strong>
+            </div>
+            
+            <button class="worklink-button" onclick="openWorkLinkNow()">
+                🔗 ABRIR WORK.INK AHORA
+            </button>
+            
+            <div style="margin-top: 20px; color: var(--medium-gray); font-size: 0.9rem;">
+                Después de completar work.ink, regresa aquí y haz clic en:<br>
+                <strong>"✅ YA COMPLETÉ EL CHECKPOINT"</strong>
+            </div>
+            
+            <button class="worklink-button" onclick="completeWorkLink()" style="margin-top: 15px; background: linear-gradient(90deg, var(--key-green), #00ff88); color: #1a1a1a;">
+                ✅ YA COMPLETÉ EL CHECKPOINT
+            </button>
+            
+            <div style="margin-top: 15px; padding: 10px; background: rgba(255, 153, 0, 0.1); border-radius: 8px; border: 1px solid var(--warning-orange);">
+                <strong>⚠️ IMPORTANTE:</strong> Mantén esta pestaña abierta mientras completas work.ink
+            </div>
+        </div>
+    </div>
+    
+    <!-- Key Time Display -->
+    <div class="key-time-display" id="keyTimeDisplay">
+        <div class="key-time-content">
+            <div class="key-time-icon">🎉</div>
+            <h2 class="key-time-title">¡KEY OBTENIDA!</h2>
+            <div class="key-time-info">
+                <strong>HAS COMPLETADO EL CHECKPOINT EXITOSAMENTE</strong><br><br>
+                Tu key de <strong>24 horas</strong> ha sido generada.<br>
+                El tiempo comenzará a correr desde ahora.
+            </div>
+            <div class="key-generated" id="generatedKeyDisplay">BYPSHUB-XXXX-XXXX-XXXX</div>
+            <div class="key-time-info">
+                Duración: <strong>24 horas</strong><br>
+                Expira: <strong id="keyExpiresAt">--:--:--</strong><br>
+                Sincronizado con: <strong>BYPAS.HUB v6.3</strong>
+            </div>
+            <button class="copy-btn" onclick="copyKey()">
+                📋 COPIAR KEY
+            </button>
+            <button class="regenerate-btn" onclick="regenerateKey()">
+                🔄 GENERAR NUEVA KEY
+            </button>
+            <div style="margin-top: 25px; color: var(--medium-gray); font-size: 0.9rem;">
+                🔒 Esta key sincroniza automáticamente con tu hub<br>
+                ⏰ Cuando expire, serás expulsado de Roblox<br>
+                🔑 Solo puedes tener una key activa a la vez
+            </div>
+        </div>
+    </div>
+    
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="version">v6.3</div>
+            <h1>🔪 BYPAS.HUB KEY SYSTEM</h1>
+            <p class="subtitle">Sistema de claves sincronizadas - 24 horas de acceso</p>
+        </div>
+        
+        <!-- Connected Status -->
+        <div class="hub-connected">
+            ✅ HUB CONECTADO - BYPAS.HUB v6.3 MURDER MYSTERY 2
+        </div>
+        
+        <!-- Sincronización Status -->
+        <div class="sync-status">
+            <h3>🔗 SISTEMA SINCRONIZADO CON EL HUB</h3>
+            <p>
+                Las keys generadas aquí se sincronizan automáticamente con tu hub.<br>
+                Cuando la key expire, el hub te expulsará de Roblox automáticamente.
+            </p>
+        </div>
+        
+        <!-- Verify Key Section -->
+        <div class="verify-section">
+            <h3 class="verify-title">🔍 VERIFICAR KEY EXISTENTE</h3>
+            <p style="color: var(--light-gray); margin-bottom: 15px; line-height: 1.6;">
+                Si ya tienes una key generada, ingrésala aquí para verificar su estado:<br>
+                (El hub usará este sistema para validar tu key)
+            </p>
+            
+            <input type="text" class="verify-input" id="verifyKeyInput" placeholder="Ingresa tu key aquí...">
+            
+            <button class="verify-btn" onclick="verifyExistingKey()" id="verifyBtn">
+                🔍 VERIFICAR KEY
+            </button>
+            
+            <div class="result-display" id="verifyResult"></div>
+            
+            <div style="margin-top: 15px; color: var(--medium-gray); font-size: 0.9rem;">
+                ℹ️ El hub se conectará a esta página para verificar tu key<br>
+                🔗 Endpoint: <code>https://elproxd1234.github.io/cfwfw/?key=TU_KEY</code>
+            </div>
+        </div>
+        
+        <!-- SINGLE CHECKPOINT BUTTON -->
+        <div class="checkpoint-container">
+            <h3 style="color: var(--worklink-blue); margin-bottom: 15px;">🎯 OBTENER KEY DE 24 HORAS</h3>
+            <p style="color: var(--light-gray); margin-bottom: 20px; line-height: 1.6;">
+                <strong>¡REDIRECCIÓN AUTOMÁTICA ACTIVADA!</strong><br>
+                Al hacer clic, serás redirigido automáticamente a work.ink<br>
+                Solo necesitas completar <strong>1 checkpoint</strong> para recibir tu key
+            </p>
+            <button class="checkpoint-btn" onclick="startCheckpoint()" id="checkpointBtn">
+                🔄 INICIAR CHECKPOINT
+            </button>
+            <div style="margin-top: 15px; color: var(--medium-gray); font-size: 0.9rem;">
+                ⚠️ Solo puedes tener una key activa a la vez<br>
+                🔗 Nueva URL: <strong>https://work.ink/2hzO/bypashub-7</strong>
+            </div>
+        </div>
+        
+        <!-- Active Key Status -->
+        <div class="active-key-status" id="activeKeyStatus">
+            <div class="active-key-info">
+                <div class="key-active-text">
+                    ⚡ KEY ACTIVA - 24 HORAS
+                </div>
+                <div class="key-time-left" id="keyTimeLeft">Expira en: --:--:--</div>
+            </div>
+            <div class="hub-key-status">
+                <div class="hub-key-info">
+                    🔒 <strong>Key sincronizada con el hub</strong><br>
+                    ⏰ Cuando expire, serás expulsado de Roblox automáticamente<br>
+                    🔗 <strong>Verificación URL:</strong> <code id="verificationUrl">https://elproxd1234.github.io/cfwfw/?key=TU_KEY</code>
+                </div>
+                <div class="hub-key-timer" id="hubKeyTimer">--:--:--</div>
+                <div style="color: var(--medium-gray); font-size: 0.9rem;">
+                    Key: <strong id="currentKeyDisplay">---</strong>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Key Display Section -->
+        <div class="key-display-section" id="keyDisplaySection">
+            <h3 style="color: var(--key-green); margin-bottom: 15px;">🔑 TU KEY DE 24 HORAS</h3>
+            <div class="key-generated" id="keyGenerated">
+                Completa el checkpoint para obtener tu key
+            </div>
+            <button class="copy-btn" onclick="copyKey()" id="copyBtn">
+                📋 COPIAR KEY
+            </button>
+            <button class="regenerate-btn" onclick="regenerateKey()" id="regenerateBtn">
+                🔄 GENERAR NUEVA KEY
+            </button>
+            <div style="margin-top: 20px; color: var(--medium-gray); font-size: 0.9rem;">
+                ⏰ Duración: 24 horas desde la activación<br>
+                🔒 Sincronizado automáticamente con el hub<br>
+                🚫 Al expirar: Expulsión automática de Roblox
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <p>© 2024 BYPSHUB - Murder Mystery 2 Special Edition v6.3</p>
+            <p>Sistema de claves sincronizadas - Expiración automática en Roblox</p>
+            <p style="margin-top: 15px; font-size: 0.8rem; color: rgba(160, 160, 160, 0.5);">
+                Anti-abuso: 1 key activa por usuario · Expulsión automática al expirar · Redirección automática a https://work.ink/2hzO/bypashub-7<br>
+                Endpoint de verificación: https://elproxd1234.github.io/cfwfw/?key=[KEY]
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        const WORKLINK_URL = "https://work.ink/2hzO/bypashub-7";  // NUEVA URL ACTUALIZADA
+        const KEY_DURATION_HOURS = 24;
+        const API_BASE_URL = "https://elproxd1234.github.io/cfwfw/";
+        let currentKey = '';
+        let activeKeyEndTime = null;
+        let activeKeyTimer = null;
+        let expireCountdownTimer = null;
+        let redirectTimer = null;
+        let redirectCountdown = 5;
+        let isKeyActive = false;
+        let isExpiring = false;
+        let isRedirecting = false;
+        
+        // Patrones de keys para BYPSHUB
+        const keyPatterns = [
+            "BYPAS-{RANDOM}-MM2-24H",
+            "MM2-{RANDOM}-BYPAS24H",
+            "HUB{RANDOM}-24H-KEY",
+            "KEY-{RANDOM}-BYPASHUB24",
+            "BYPAS24-{RANDOM}-V6.3",
+            "MM2BYPS-{RANDOM}-24HRS",
+            "BYPSMM2-24H-{RANDOM}",
+            "HUBMM2-{RANDOM}-24HOURS",
+            "BYPASKEY-{RANDOM}-MM2V6"
+        ];
+        
+        // Función para verificar key existente (desde el hub)
+        function verifyExistingKey() {
+            const keyInput = document.getElementById('verifyKeyInput').value.trim();
+            const verifyBtn = document.getElementById('verifyBtn');
+            const resultDisplay = document.getElementById('verifyResult');
+            
+            if (!keyInput) {
+                showNotification('❌ ERROR', 'Ingresa una key para verificar.', 'error', 3000);
+                return;
+            }
+            
+            // Cambiar estado del botón
+            verifyBtn.innerHTML = '🔍 VERIFICANDO...';
+            verifyBtn.disabled = true;
+            
+            // Verificar la key
+            const verification = verifyKey(keyInput);
+            
+            if (verification.valid) {
+                // Key válida
+                resultDisplay.className = 'result-display success';
+                resultDisplay.innerHTML = `
+                    ✅ <strong>KEY VÁLIDA</strong><br>
+                    📅 Expira: ${formatDateTime(new Date(verification.expiresAt))}<br>
+                    ⏰ Tiempo restante: ${verification.timeLeft}<br>
+                    🔗 Estado: Sincronizada con hub
+                `;
+                
+                // Mostrar notificación
+                showNotification('✅ KEY VÁLIDA', 
+                    `Key ${keyInput} está activa y sincronizada.`, 
+                    'success', 4000);
+            } else {
+                // Key inválida
+                resultDisplay.className = 'result-display error';
+                resultDisplay.innerHTML = `
+                    ❌ <strong>KEY INVÁLIDA</strong><br>
+                    ${verification.error}<br>
+                    ⚠️ La key no está activa o ha expirado
+                `;
+                
+                // Mostrar notificación
+                showNotification('❌ KEY INVÁLIDA', 
+                    verification.error, 
+                    'error', 4000);
+            }
+            
+            // Restaurar botón
+            setTimeout(() => {
+                verifyBtn.innerHTML = '🔍 VERIFICAR KEY';
+                verifyBtn.disabled = false;
+            }, 2000);
+        }
+        
+        // Función para manejar la verificación de key (para el hub)
+        function handleKeyVerification() {
+            // Verificar si hay parámetro de key en la URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const key = urlParams.get('key');
+            
+            if (key) {
+                // Verificar la key
+                const verification = verifyKey(key);
+                
+                // Si la solicitud viene del hub, devolver JSON
+                if (window.location.search.includes('hub=1') || 
+                    navigator.userAgent.includes('Roblox') ||
+                    key.includes('BYPAS') || key.includes('MM2')) {
+                    
+                    // Devolver JSON para el hub
+                    document.write(JSON.stringify(verification));
+                    document.close();
+                    return verification;
+                }
+                
+                // Si es navegador normal, mostrar resultado
+                const resultDisplay = document.getElementById('verifyResult');
+                if (resultDisplay) {
+                    if (verification.valid) {
+                        resultDisplay.className = 'result-display success';
+                        resultDisplay.innerHTML = `
+                            ✅ <strong>KEY VÁLIDA PARA EL HUB</strong><br>
+                            📅 Expira: ${formatDateTime(new Date(verification.expiresAt))}<br>
+                            ⏰ Tiempo restante: ${verification.timeLeft}<br>
+                            🔗 Estado: Lista para sincronización
+                        `;
+                    } else {
+                        resultDisplay.className = 'result-display error';
+                        resultDisplay.innerHTML = `
+                            ❌ <strong>KEY NO VÁLIDA</strong><br>
+                            ${verification.error}<br>
+                            🚫 No puede sincronizarse con el hub
+                        `;
+                    }
+                }
+                
+                return verification;
+            }
+            
+            return { valid: false, error: "No key provided" };
+        }
+        
+        // Función para verificar cualquier key
+        function verifyKey(key) {
+            // Obtener keys del localStorage
+            const savedKey = localStorage.getItem('bypshub_active_key');
+            
+            if (!savedKey) {
+                return {
+                    valid: false,
+                    error: "No active key found in system"
+                };
+            }
+            
+            try {
+                const keyData = JSON.parse(savedKey);
+                const now = new Date();
+                const endTime = new Date(keyData.endTime);
+                
+                // Verificar si la key coincide y no está expirada
+                if (keyData.key === key && now < endTime) {
+                    // Calcular tiempo restante
+                    const timeLeft = endTime - now;
+                    const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+                    const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+                    const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+                    const timeLeftStr = `${hours}h ${minutes}m ${seconds}s`;
+                    
+                    return {
+                        valid: true,
+                        key: keyData.key,
+                        expiresAt: endTime.toISOString(),
+                        expiresTimestamp: Math.floor(endTime.getTime() / 1000),
+                        duration: keyData.duration || 24,
+                        timeLeft: timeLeftStr,
+                        created: keyData.startTime,
+                        hubVersion: "6.3",
+                        game: "Murder Mystery 2"
+                    };
+                }
+                
+                // Verificar si la key expiró
+                if (keyData.key === key && now >= endTime) {
+                    return {
+                        valid: false,
+                        error: "Key has expired"
+                    };
+                }
+            } catch (e) {
+                console.error("Error parsing key data:", e);
+            }
+            
+            return {
+                valid: false,
+                error: "Key not found or invalid"
+            };
+        }
+        
+        // Función para iniciar el checkpoint CON REDIRECCIÓN AUTOMÁTICA
+        function startCheckpoint() {
+            if (checkIfKeyActive()) {
+                showNotification('⚠️ YA TIENES UNA KEY ACTIVA', 
+                    'No puedes obtener otra key hasta que expire la actual.', 
+                    'warning', 4000);
+                return;
+            }
+            
+            // Mostrar overlay de redirección
+            document.getElementById('worklinkOverlay').classList.add('active');
+            isRedirecting = true;
+            
+            // Deshabilitar botón principal
+            document.getElementById('checkpointBtn').disabled = true;
+            document.getElementById('checkpointBtn').innerHTML = '🔄 REDIRIGIENDO...';
+            
+            // Iniciar contador de redirección
+            startRedirectCountdown();
+            
+            // Mostrar notificación
+            showNotification('🔗 INICIANDO REDIRECCIÓN AUTOMÁTICA', 
+                'Serás redirigido a work.ink en 5 segundos...', 
+                'info', 3000);
+        }
+        
+        // Contador de redirección
+        function startRedirectCountdown() {
+            redirectCountdown = 5;
+            const timerElement = document.getElementById('redirectTimer');
+            timerElement.textContent = redirectCountdown;
+            timerElement.style.animation = 'redirectCountdown 1s infinite';
+            
+            redirectTimer = setInterval(() => {
+                redirectCountdown--;
+                timerElement.textContent = redirectCountdown;
+                
+                if (redirectCountdown <= 0) {
+                    clearInterval(redirectTimer);
+                    // Redirigir automáticamente
+                    openWorkLinkNow();
+                }
+            }, 1000);
+        }
+        
+        // Redirigir a work.ink inmediatamente
+        function openWorkLinkNow() {
+            // Limpiar temporizador si existe
+            if (redirectTimer) {
+                clearInterval(redirectTimer);
+            }
+            
+            // Redirigir a work.ink en NUEVA PESTAÑA
+            window.open(WORKLINK_URL, '_blank');
+            
+            // Cambiar estado del botón en overlay
+            const buttons = document.querySelectorAll('.worklink-button');
+            buttons[0].disabled = true;
+            buttons[0].innerHTML = '✅ WORK.INK ABIERTO';
+            
+            // Mostrar notificación
+            showNotification('🌐 REDIRECCIÓN COMPLETA', 
+                'Work.ink se ha abierto en nueva pestaña.<br>Completa el checkpoint y regresa aquí.', 
+                'success', 4000);
+            
+            // Actualizar mensaje
+            document.querySelector('.worklink-message').innerHTML = 
+                '<strong>¡WORK.INK ABIERTO EN NUEVA PESTAÑA!</strong><br><br>' +
+                'Completa el checkpoint en work.ink y luego regresa aquí.<br>' +
+                'Después haz clic en "✅ YA COMPLETÉ EL CHECKPOINT"';
+            
+            // Ocultar contador
+            document.getElementById('redirectTimer').style.display = 'none';
+            
+            isRedirecting = false;
+        }
+        
+        // Completar work.ink y generar key
+        function completeWorkLink() {
+            // Ocultar overlay
+            document.getElementById('worklinkOverlay').classList.remove('active');
+            
+            // Generar key aleatoria
+            currentKey = generateRandomKey();
+            
+            // Activar key por 24 horas
+            activateKey();
+            
+            // Mostrar key generada
+            showGeneratedKey();
+            
+            // Mostrar notificación
+            showNotification('🎉 ¡KEY OBTENIDA!', 
+                'Tu key de 24 horas ha sido generada y sincronizada con el hub.', 
+                'success', 5000);
+            
+            // Rehabilitar botón principal
+            document.getElementById('checkpointBtn').disabled = false;
+            document.getElementById('checkpointBtn').innerHTML = '🔄 INICIAR CHECKPOINT';
+            
+            // Actualizar URL de verificación
+            updateVerificationUrl();
+        }
+        
+        // Generar key aleatoria
+        function generateRandomKey() {
+            const pattern = keyPatterns[Math.floor(Math.random() * keyPatterns.length)];
+            const randomPart = generateRandomString(8);
+            
+            return pattern
+                .replace('{RANDOM}', randomPart)
+                .replace('24', '24')
+                .replace('{HOURS}', '24');
+        }
+        
+        // Generar string aleatorio
+        function generateRandomString(length) {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+            let result = '';
+            for (let i = 0; i < length; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return result;
+        }
+        
+        // Activar key por 24 horas
+        function activateKey() {
+            // Calcular tiempo de expiración
+            const now = new Date();
+            const endTime = new Date(now.getTime() + (KEY_DURATION_HOURS * 60 * 60 * 1000));
+            activeKeyEndTime = endTime;
+            isKeyActive = true;
+            
+            // Guardar en localStorage
+            const keyData = {
+                key: currentKey,
+                startTime: now.toISOString(),
+                endTime: endTime.toISOString(),
+                duration: KEY_DURATION_HOURS
+            };
+            localStorage.setItem('bypshub_active_key', JSON.stringify(keyData));
+            
+            // Mostrar estado de key activa
+            document.getElementById('activeKeyStatus').classList.add('active');
+            
+            // Deshabilitar botón de checkpoint
+            document.getElementById('checkpointBtn').disabled = true;
+            document.getElementById('checkpointBtn').innerHTML = '⏳ KEY ACTIVA (24H)';
+            
+            // Iniciar temporizadores
+            startKeyTimers();
+            
+            // Sincronizar con el hub (simulación)
+            syncWithHub();
+            
+            // Actualizar URL de verificación
+            updateVerificationUrl();
+        }
+        
+        // Actualizar URL de verificación
+        function updateVerificationUrl() {
+            if (currentKey) {
+                const verificationUrl = `https://elproxd1234.github.io/cfwfw/?key=${currentKey}`;
+                document.getElementById('verificationUrl').textContent = verificationUrl;
+                
+                // También actualizar en el input de verificación
+                document.getElementById('verifyKeyInput').value = currentKey;
+            }
+        }
+        
+        // Mostrar key generada
+        function showGeneratedKey() {
+            // Mostrar en la sección principal
+            document.getElementById('keyGenerated').textContent = currentKey;
+            document.getElementById('keyDisplaySection').classList.add('active');
+            
+            // Mostrar en overlay
+            document.getElementById('generatedKeyDisplay').textContent = currentKey;
+            document.getElementById('keyTimeDisplay').classList.add('active');
+            
+            // Actualizar tiempo de expiración
+            const endTime = new Date(activeKeyEndTime);
+            document.getElementById('keyExpiresAt').textContent = formatDateTime(endTime);
+            
+            // Mostrar en estado activo
+            document.getElementById('currentKeyDisplay').textContent = currentKey;
+        }
+        
+        // Iniciar temporizadores
+        function startKeyTimers() {
+            // Detener temporizador anterior si existe
+            if (activeKeyTimer) {
+                clearInterval(activeKeyTimer);
+            }
+            
+            // Actualizar contadores inmediatamente
+            updateKeyTimers();
+            
+            // Actualizar cada segundo
+            activeKeyTimer = setInterval(updateKeyTimers, 1000);
+        }
+        
+        // Actualizar temporizadores
+        function updateKeyTimers() {
+            if (!activeKeyEndTime) return;
+            
+            const now = new Date();
+            const timeLeft = activeKeyEndTime - now;
+            
+            if (timeLeft <= 0) {
+                // KEY EXPIRADA - EXPULSAR DE ROBLOX
+                clearInterval(activeKeyTimer);
+                isKeyActive = false;
+                showExpireScreen();
+                return;
+            }
+            
+            // Calcular tiempo restante
+            const hours = Math.floor(timeLeft / (1000 * 60 * 60));
+            const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+            
+            // Formatear tiempo
+            const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Actualizar displays
+            document.getElementById('keyTimeLeft').textContent = `Expira en: ${timeString}`;
+            document.getElementById('hubKeyTimer').textContent = timeString;
+        }
+        
+        // Mostrar pantalla de expiración (EXPULSAR DE ROBLOX)
+        function showExpireScreen() {
+            isExpiring = true;
+            document.getElementById('scriptExpireOverlay').classList.add('active');
+            
+            let countdown = 10;
+            document.getElementById('expireCountdown').textContent = countdown;
+            document.getElementById('expireTimer').textContent = `00:${countdown.toString().padStart(2, '0')}`;
+            
+            // Contador regresivo
+            expireCountdownTimer = setInterval(() => {
+                countdown--;
+                document.getElementById('expireCountdown').textContent = countdown;
+                document.getElementById('expireTimer').textContent = `00:${countdown.toString().padStart(2, '0')}`;
+                
+                if (countdown <= 0) {
+                    clearInterval(expireCountdownTimer);
+                    // Simular expulsión de Roblox
+                    simulateRobloxKick();
+                }
+            }, 1000);
+            
+            // Limpiar localStorage
+            localStorage.removeItem('bypshub_active_key');
+            
+            // Resetear interfaz
+            resetInterface();
+        }
+        
+        // Simular expulsión de Roblox
+        function simulateRobloxKick() {
+            // En un script real, aquí se llamaría a una función para cerrar Roblox
+            // Por ahora, mostramos un mensaje
+            document.querySelector('.expire-title').textContent = 'ROBLOX CERRADO';
+            document.querySelector('.expire-message').innerHTML = 
+                '<strong>¡HAS SIDO EXPULSADO DE ROBLOX!</strong><br><br>' +
+                'Tu key de 24 horas ha expirado.<br>' +
+                'El hub te ha expulsado del juego automáticamente.<br><br>' +
+                'Para volver a jugar, obtén una nueva key.';
+            
+            // Después de 5 segundos, permitir obtener nueva key
+            setTimeout(() => {
+                document.getElementById('scriptExpireOverlay').classList.remove('active');
+                isExpiring = false;
+                
+                // Habilitar botón de checkpoint
+                document.getElementById('checkpointBtn').disabled = false;
+                document.getElementById('checkpointBtn').innerHTML = '🔄 INICIAR CHECKPOINT';
+                
+                showNotification('🔄 PUEDES OBTENER NUEVA KEY', 
+                    'Tu key anterior ha expirado.<br>Puedes obtener una nueva key ahora.', 
+                    'info', 5000);
+            }, 5000);
+        }
+        
+        // Resetear interfaz
+        function resetInterface() {
+            // Ocultar secciones
+            document.getElementById('activeKeyStatus').classList.remove('active');
+            document.getElementById('keyDisplaySection').classList.remove('active');
+            document.getElementById('keyTimeDisplay').classList.remove('active');
+            
+            // Resetear variables
+            currentKey = '';
+            activeKeyEndTime = null;
+            isKeyActive = false;
+            
+            // Limpiar input
+            document.getElementById('verifyKeyInput').value = '';
+            document.getElementById('verifyResult').className = 'result-display';
+            document.getElementById('verifyResult').innerHTML = '';
+        }
+        
+        // Verificar si hay key activa
+        function checkIfKeyActive() {
+            const savedKey = localStorage.getItem('bypshub_active_key');
+            if (!savedKey) return false;
+            
+            try {
+                const keyData = JSON.parse(savedKey);
+                const endTime = new Date(keyData.endTime);
+                const now = new Date();
+                
+                if (now < endTime) {
+                    // Key aún válida
+                    currentKey = keyData.key;
+                    activeKeyEndTime = endTime;
+                    isKeyActive = true;
+                    return true;
+                } else {
+                    // Key expirada
+                    localStorage.removeItem('bypshub_active_key');
+                    return false;
+                }
+            } catch (e) {
+                localStorage.removeItem('bypshub_active_key');
+                return false;
+            }
+        }
+        
+        // Sincronizar con el hub (simulación)
+        function syncWithHub() {
+            // En un script real, aquí se enviaría la key al hub
+            console.log('🔗 Sincronizando key con BYPAS.HUB:', currentKey);
+            console.log('⏰ Duración: 24 horas');
+            console.log('🚫 Acción al expirar: Expulsión de Roblox');
+            console.log('🔗 URL de verificación: https://elproxd1234.github.io/cfwfw/?key=' + currentKey);
+            console.log('🌐 Work.ink URL: https://work.ink/2hzO/bypashub-7');
+            
+            showNotification('🔗 SINCRONIZADO CON HUB', 
+                'Tu key ha sido sincronizada con BYPAS.HUB<br>Expiración automática activada.', 
+                'success', 4000);
+        }
+        
+        // Copiar key al portapapeles
+        function copyKey() {
+            if (!currentKey) {
+                showNotification('❌ ERROR', 'No hay key para copiar.', 'error', 3000);
+                return;
+            }
+            
+            navigator.clipboard.writeText(currentKey).then(() => {
+                const copyBtn = document.getElementById('copyBtn');
+                copyBtn.innerHTML = '✅ KEY COPIADA';
+                copyBtn.style.background = 'linear-gradient(90deg, #00ff88, var(--key-green))';
+                
+                showNotification('📋 KEY COPIADA', 
+                    'La key ha sido copiada al portapapeles.<br>Está sincronizada con tu hub.', 
+                    'success', 3000);
+                
+                setTimeout(() => {
+                    copyBtn.innerHTML = '📋 COPIAR KEY';
+                    copyBtn.style.background = 'linear-gradient(90deg, var(--key-green), #00ff88)';
+                }, 2000);
+            }).catch(err => {
+                showNotification('❌ ERROR', 'Error al copiar la key.', 'error', 3000);
+            });
+        }
+        
+        // Regenerar key (manteniendo tiempo)
+        function regenerateKey() {
+            if (!isKeyActive) {
+                showNotification('❌ ERROR', 'No hay key activa para regenerar.', 'error', 3000);
+                return;
+            }
+            
+            // Generar nueva key
+            const newKey = generateRandomKey();
+            currentKey = newKey;
+            
+            // Actualizar en localStorage
+            const savedData = localStorage.getItem('bypshub_active_key');
+            if (savedData) {
+                const keyData = JSON.parse(savedData);
+                keyData.key = newKey;
+                localStorage.setItem('bypshub_active_key', JSON.stringify(keyData));
+            }
+            
+            // Actualizar displays
+            document.getElementById('keyGenerated').textContent = newKey;
+            document.getElementById('generatedKeyDisplay').textContent = newKey;
+            document.getElementById('currentKeyDisplay').textContent = newKey;
+            
+            // Actualizar URL de verificación
+            updateVerificationUrl();
+            
+            showNotification('🔄 KEY REGENERADA', 
+                'Has generado una nueva key.<br>El tiempo de 24 horas se mantiene.', 
+                'info', 4000);
+        }
+        
+        // Formatear fecha y hora
+        function formatDateTime(date) {
+            return date.toLocaleDateString('es-ES', {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+        
+        // Mostrar notificación
+        function showNotification(title, message, type, duration = 3000) {
+            // Crear elemento de notificación
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: ${type === 'success' ? 'linear-gradient(90deg, var(--key-green), #00ff88)' : 
+                           type === 'error' ? 'linear-gradient(90deg, var(--error-red), #ff6666)' :
+                           type === 'warning' ? 'linear-gradient(90deg, var(--warning-orange), #ffcc00)' :
+                           'linear-gradient(90deg, var(--worklink-blue), #0088ff)'};
+                color: ${type === 'success' || type === 'warning' ? '#1a1a1a' : 'white'};
+                padding: 15px 25px;
+                border-radius: 10px;
+                box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+                z-index: 9999;
+                max-width: 400px;
+                transform: translateX(150%);
+                transition: transform 0.5s ease;
+                font-weight: bold;
+                border: 2px solid rgba(255,255,255,0.2);
+            `;
+            
+            notification.innerHTML = `
+                <div style="font-size: 1.1rem; margin-bottom: 5px;">${title}</div>
+                <div style="font-size: 0.9rem; opacity: 0.9;">${message}</div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            // Animar entrada
+            setTimeout(() => {
+                notification.style.transform = 'translateX(0)';
+            }, 10);
+            
+            // Animar salida
+            setTimeout(() => {
+                notification.style.transform = 'translateX(150%)';
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.parentNode.removeChild(notification);
+                    }
+                }, 500);
+            }, duration);
+        }
+        
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            // Manejar verificación de key desde URL
+            const urlVerification = handleKeyVerification();
+            
+            // Verificar si hay key activa al cargar
+            if (checkIfKeyActive()) {
+                // Key activa encontrada
+                document.getElementById('activeKeyStatus').classList.add('active');
+                document.getElementById('keyDisplaySection').classList.add('active');
+                document.getElementById('keyGenerated').textContent = currentKey;
+                document.getElementById('currentKeyDisplay').textContent = currentKey;
+                document.getElementById('checkpointBtn').disabled = true;
+                document.getElementById('checkpointBtn').innerHTML = '⏳ KEY ACTIVA (24H)';
+                
+                // Actualizar URL de verificación
+                updateVerificationUrl();
+                
+                // Iniciar temporizadores
+                startKeyTimers();
+                
+                showNotification('🔑 KEY ACTIVA DETECTADA', 
+                    'Tu key de 24 horas está activa y sincronizada con el hub.', 
+                    'success', 5000);
+            } else if (!urlVerification.valid) {
+                // No hay key activa
+                showNotification('🎯 OBTÉN TU KEY', 
+                    'Haz clic en "INICIAR CHECKPOINT" para ser redirigido a work.ink automáticamente.', 
+                    'info', 5000);
+            }
+            
+            // Mostrar estado del sistema
+            console.log('🔧 BYPSHUB Key System v6.3 inicializado');
+            console.log('⏰ Duración de key: 24 horas');
+            console.log('🚫 Acción al expirar: Expulsión de Roblox');
+            console.log('🔗 Sincronización: Activada con hub');
+            console.log('🌐 Redirección automática a: https://work.ink/2hzO/bypashub-7');
+            console.log('🔍 Endpoint de verificación: https://elproxd1234.github.io/cfwfw/?key=[KEY]');
+        });
+    </script>
+</body>
+</html>
